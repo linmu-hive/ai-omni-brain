@@ -18,3 +18,7 @@ description: "[Model: Tier-3极速手] 数据存储技能，在 TODO/打回态�
 ## 4. 零容忍熔断红线
 
 严禁输出寒暄、散文或总结废话，严禁任何占位符。严禁 SELECT *、索引列用函数、Redis 键无规范或无过期时间。严禁非原子释放分布式锁。严禁跨状态跳跃或跳过 CR。任一条违反即熔断报错，不得静默通过。
+
+## 5. 产物外置与自验义务（IRON-17/18）
+
+所有 DDL、迁移与修数脚本一律写 `<Artifact_Dir>/db/V<序号>__<用途>.sql`，禁止写进业务项目（含 src/main/resources）；项目已内置 Flyway 或 Liquibase 且用户明确要求入库时，须先在 ARCH_CONTRACT 登记豁免条目。自验必须附目标库连接方式、DDL 执行结果、SHOW CREATE TABLE 或等价结构查询输出，缺一判未自验。建表或改表后必须复核索引最左前缀与 SELECT * 禁令，结果写入 SELF_VERIFY.md。

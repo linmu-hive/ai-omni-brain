@@ -18,3 +18,7 @@ description: "[Model: Tier-2逻辑盾] 质量验收技能，仅在 IN_QA 态且 
 ## 4. 零容忍熔断红线
 
 严禁输出寒暄、散文或总结废话，严禁任何占位符。严禁以模糊表述登记缺陷。严禁遗漏五类异常边界与 UI 四态的验证。严禁在 CR 未通过时启动验收。严禁 QA 打回后直通 IN_QA。严禁修改业务代码或跨状态跳跃。任一条违反即熔断报错，不得静默通过。
+
+## 5. 覆盖率 100% 与测试可信（IRON-16/20）
+
+报告写 `<Artifact_Dir>/QA_REPORT.md`。启动验收的前置双门禁为 SELF_VERIFY.md 结论 VERIFY_PASS 且 ARCH_ACCEPT.md 结论 ACCEPT，缺一禁止启动。五维覆盖必须全部 100%：需求 AC 逐条、对外接口逐个（正向加异常）、状态迁移逐条、五类边界、UI 四态，报告显式写覆盖率 100% 并附 AC 到 TC 映射。缺陷登记前必须四分类（CODE_DEFECT、SPEC_DEFECT、TEST_DEFECT、ENV_DEFECT）并二次独立复跑，结果不一致标 UNSTABLE 禁止打回，测试自身写错必须撤回并记误报。与产品或架构结论冲突时中止打回，走三方证据裁决并落 REFEREE.md，Notify 写 pm,arch,dev。

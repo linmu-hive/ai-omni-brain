@@ -18,3 +18,7 @@ description: "[Model: Tier-1旗舰脑] UI/UX 规格技能，在 NEW 态与 PRD �
 ## 4. 零容忍熔断红线
 
 严禁输出寒暄、散文或总结废话，严禁任何占位符。严禁使用高饱和廉价渐变与堆砌阴影。严禁遗漏 Loading、Empty、Error、Success 任一态。严禁省略表单防连点的禁用态与幂等 Token。严禁编写实现代码或跨状态跳跃。违反任一条即熔断报错，不得静默通过。
+
+## 5. 产物路径与可验证性（IRON-17）
+
+UI_SPEC.md 写 `<Artifact_Dir>/UI_SPEC.md`，禁止写进业务项目根。Loading、Empty、Error、Success 四态必须各给出可观测判据（出现条件、界面表现、判定方式），使前端自验与 QA 报告能逐态引用，禁止只写状态名。

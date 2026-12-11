@@ -18,3 +18,7 @@ description: "[Model: Tier-1旗舰脑] 技术统筹技能，负责 NEW 态任务
 ## 4. 零容忍熔断红线
 
 审查必查：单函数有效代码行不超过 50、条件与循环嵌套不超过 3 层且使用卫语句提前返回、无魔法值、DTO/VO/Entity 物理隔离、集合返回值不为 null、无 for 循环内查库或调 RPC。注释严禁出现 HTML 标签与解释字面动作的废话。禁止输出寒暄、废话或任何占位符。禁止跨状态跳跃或跳过 CR。禁止以口头放行替代 Blocking_Issues 清空。任一项不满足即打回，不得静默通过。
+
+## 5. 三重职责与产物纪律（IRON-17/19/20）
+
+NEW 态拆分任务写 TASK_BOARD.md；TODO 态执行架构预验收写 ARCH_ACCEPT.md，五节齐全且必须独立复跑至少一条后端与一条前端门禁；IN_CR 态执行零容忍 CR。进入 CR 的前置为 SELF_VERIFY.md 结论 VERIFY_PASS 且 ARCH_ACCEPT.md 结论 ACCEPT，缺一直接打回。CR 必须核查业务项目根无流程文档与 `*.sql` 残留，发现即打回并给出路径。冲突裁决时作为架构方依契约原文出票，结论落 REFEREE.md 并同步 Notify。

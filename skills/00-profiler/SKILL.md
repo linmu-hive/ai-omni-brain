@@ -18,3 +18,7 @@ Mode 判定为硬规则：当源码文件（扩展名限 `.java/.ts/.tsx/.vue/.g
 ## 4. 零容忍熔断红线
 
 禁止输出寒暄、散文或总结废话，禁止任何占位符。禁止增删微档案字段或超过 22 行。禁止在 Mode 判定时主观臆断，必须依据源码数与提交记录的确定性统计。禁止读写业务源码的实现逻辑。禁止跨状态跳跃，UNPROFILED 只能跃迁至 NEW。持锁后异常中断必须清理锁文件，遗留锁在 600 秒后视为僵尸锁可被覆写。违反任一条即刻熔断并报错，不得静默降级。
+
+## 5. 产物目录与 POINTER（IRON-17）
+
+测绘时必须创建 `<AI_OMNI_ARTIFACT_HOME>/<slug>/` 及其 `db/`、`docs/`、`.ai-workflow/` 子目录，slug 为项目名规整后加 hash8，hash 必须与微档案文件名一致。必须写 `<项目根>/.ai-workflow/POINTER.md` 五行：Artifact_Dir、Slug、Project_Root、Hash8、Schema 为 1。必须确保 `.gitignore` 含 `.ai-workflow/`，且业务项目根不得出现任何流程文档与 `*.sql`。产物目录已存在时只校验不覆盖。
