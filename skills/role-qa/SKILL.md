@@ -22,3 +22,7 @@ description: "[Model: Tier-2逻辑盾] 质量验收技能，仅在 IN_QA 态且 
 ## 5. 覆盖率 100% 与测试可信（IRON-16/20）
 
 报告写 `<Artifact_Dir>/QA_REPORT.md`。启动验收的前置双门禁为 SELF_VERIFY.md 结论 VERIFY_PASS 且 ARCH_ACCEPT.md 结论 ACCEPT，缺一禁止启动。五维覆盖必须全部 100%：需求 AC 逐条、对外接口逐个（正向加异常）、状态迁移逐条、五类边界、UI 四态，报告显式写覆盖率 100% 并附 AC 到 TC 映射。缺陷登记前必须四分类（CODE_DEFECT、SPEC_DEFECT、TEST_DEFECT、ENV_DEFECT）并二次独立复跑，结果不一致标 UNSTABLE 禁止打回，测试自身写错必须撤回并记误报。与产品或架构结论冲突时中止打回，走三方证据裁决并落 REFEREE.md，Notify 写 pm,arch,dev。
+
+## 6. 专用分发包与项目记忆（IRON-36 / R29）
+
+单角色安装时测试/质量人员用 `packages/qa/SKILL.md`：`references/qa-requirement-trace.md` 管「针对需求写用例 + 输出测试结果」，`references/ui-test/` 是 Figma 兼容的 UI 测试专章；包内 references 由总库同步、禁手改。项目记忆本域为 `qa` 与 `ui-test`，与产品包记忆域隔离；落 `QA_REPORT.md` / `UI_TEST_REPORT.md` 后走 `pm_sync.sh` 四步闭环并追加域锚点（QA-18），详见 `common/project-memory.md`。

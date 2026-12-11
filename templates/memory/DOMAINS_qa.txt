@@ -1,0 +1,1 @@
+core,qa,ui-test

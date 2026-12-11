@@ -15,6 +15,8 @@
 | 构建 BUILD | 编码实现 | `lang-*` + `db-*` + `mw-*`（单次 ≤3 文件） | TODO / CR_REJECTED / QA_REJECTED | Tier-3极速手 | 源码变更、注释合规、无 N+1 |
 | 构建 BUILD | 开发自验 | 同上（自验模式） | TODO | Tier-3极速手 | `SELF_VERIFY.md`（六节、八门禁、命令+输出+结论） |
 | 构建 BUILD | 架构预验收 | `role-arch-0to1` / `role-guard-inc` / `00-tech-lead` | TODO | Tier-2逻辑盾 | `ARCH_ACCEPT.md`（五节、独立复跑、ACCEPT/REJECT） |
+| 构建 BUILD | **排障/业务分析** | `role-debug` | TODO（`Task_Type=BUGFIX/ANALYSIS`） | Tier-2逻辑盾 | `BUG_REPORT.md` 六节 / `ANALYSIS_REPORT.md` 七节（必含逻辑图） |
+| 横切 CROSS | **工具链治理** | `ops-mcp-governance` | 任意态 | Tier-3极速手 | `MCP_REGISTRY.md` 七列 + `docs/mcp-audit-*.md` |
 | 保障 ASSURE | 零容忍 CR | `00-tech-lead` | IN_CR | Tier-2逻辑盾 | 放行至 IN_QA 或写入 `[文件:行号->违规项]` |
 | 保障 ASSURE | 测试 | `role-qa` | IN_QA | Tier-2逻辑盾 | 五维 100% 用例矩阵、回归报告、四分类缺陷 |
 | 保障 ASSURE | 冲突裁决 | `role-pm` + 架构 + `role-qa` | IN_QA | Tier-1旗舰脑 | `REFEREE.md`（五节、三方签署、Notify 同步） |
@@ -76,6 +78,14 @@
 - 输入 `SELF_VERIFY.md` + 代码 + 契约；输出 `<Artifact_Dir>/ARCH_ACCEPT.md` 五节。
 - 必须独立复跑 ≥1 后端 + ≥1 前端门禁；与自验不一致即 `REJECT`（判自验不可信），写 `Blocking_Issues`，同步 `Notify: pm,dev`。
 - 结论 `ACCEPT` 且 `CONTEXT_BUS.Arch_Accept=ACCEPT` 后，才允许跃迁 `IN_CR`。
+
+### 2.8 排障与业务分析（`role-debug`，Task_Type=BUGFIX/ANALYSIS）
+- 进入条件：`CONTEXT_BUS.Task_Type` ∈ `BUGFIX` | `ANALYSIS`；`FEATURE` 时本步 SKIP。
+- BUGFIX 顺序固定：`role-debug` 定根因 → 开发技能按方案改 → 自验（须含「复现用例 FAIL→PASS」与回归证据）→ 架构预验收 → `IN_CR`。
+- ANALYSIS 顺序：仅 `role-debug` 出 `ANALYSIS_REPORT.md`（七节 + 领域模型图 + 状态机图 + `RULE-xx` 规则表）→ `IN_CR` 只审报告不审代码；本类型下**禁止改业务源码**。
+- 证据等级：`E1 实测复现 > E2 日志 trace > E3 代码推导 > E4 经验推断`；`E4` 不得作为根因结论。
+- 根因必须归入六类之一（CODE/DATA/CONFIG/DEPENDENCY/ENV/SPEC_DEFECT）；`SPEC_DEFECT` 中止修复转 `role-pm`。
+- 与 role-qa 的边界：debug 判「为什么不符合」，qa 判「是否符合需求」；两者结论冲突时走 `REFEREE.md`，禁止单方改判。
 
 ## 3. 保障阶段 ASSURE
 

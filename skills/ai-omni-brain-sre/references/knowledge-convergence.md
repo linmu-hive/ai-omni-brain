@@ -1,8 +1,8 @@
 # 全角色知识库总纲：铁律 + 规则
 
-> **检索导航（先读这里）**：本文件是全文总纲，**非常驻、禁止一次性加载**。日常查询请先读 `knowledge-base/INDEX.md`（< 5KB 极速索引）定位到唯一分片，只读那一个分片（均 < 6KB）。仅需核对红线时读 `IRON-CARD.md`（< 4KB 速查卡）。只有需要某条铁律的完整违反后果/边界细则/索引矩阵时，才读本文件全文。
+> **检索导航（先读这里）**：本文件是全文总纲，**非常驻、禁止一次性加载**。日常查询请先读 `knowledge-base/INDEX.md`（< 8KB 极速索引）定位到唯一分片，只读那一个分片（均 < 8KB）。仅需核对红线时读 `IRON-CARD.md`（< 10KB 速查卡）。只有需要某条铁律的完整违反后果/边界细则/索引矩阵时，才读本文件全文。
 
-本库是 ai-omni-brain 全部 17 个角色的**唯一规范事实源**。任何角色执行前必须物理读取本文件与 `knowledge-base/ROUTER.md` 指向的专属库，禁止凭记忆、禁止自由发挥。分两层：
+本库是 ai-omni-brain 全部 19 个角色的**唯一规范事实源**。任何角色执行前必须物理读取本文件与 `knowledge-base/ROUTER.md` 指向的专属库，禁止凭记忆、禁止自由发挥。分两层：
 - **第一层 铁律（IRON）**：零容忍红线，违反即熔断，禁止以任何理由绕过。
 - **第二层 规则（R）**：正向定量标准与执行规范，必须逐条达标。
 
@@ -133,6 +133,126 @@
 - 裁决与打回必须写入 `CONTEXT_BUS.md` 的 `Notify:` 并同步产品、架构、开发三方；未同步禁止跃迁。
 - 违反后果：裁决无效，状态回滚，缺陷单作废。
 
+## IRON-21 领域触发域铁律
+- 本体系是**领域技能**，仅当 `(工程动作词 ∧ 工程对象) ∨ 显式点名本体系` 成立时加载；判定见 `trigger-scope.md`。
+- `NONE` 任务（闲聊、翻译、文案、通用知识问答、资料检索、非工程报告、专业领域判断）**禁止**加载 references、禁止创建 `.ai-workflow/`、禁止创建产物目录、禁止引用 IRON 编号。
+- 判定为 `WEAK`（示例代码、第三方库、他人方案）必须先一句话确认走完整流程还是只要结论，禁止默认启动三阶段。
+- 违反后果：撤销本轮全部目录与文件，判 `IRON-21` 违规。
+
+## IRON-22 文档必含逻辑图铁律
+- 一切交付 `.md`（PRD / UI_SPEC / ARCH_CONTRACT / SCHEMA / TASK_BOARD / SELF_VERIFY / ARCH_ACCEPT / QA_REPORT / BUG_REPORT / ANALYSIS_REPORT / REFEREE / README）**必须至少含 1 个可渲染逻辑图**：Mermaid 代码块（节点行 ≥3）或结构化 ASCII 图（`+---+`、`|`、`-->` 三类符号齐备）。
+- 图必须与正文同名同义：图中节点在正文有对应段落，正文结论在图上有位置；改文必同轮改图。
+- 禁止装饰图（只有"前端→后端→数据库"三格）、禁止外链图片代替、禁止图堆文末。
+- 图型必须匹配语义（流程 `flowchart`、状态 `stateDiagram-v2`、交互 `sequenceDiagram`、数据 `erDiagram`），选错即图无效。
+- 违反后果：文档判不合格，不得作为下游输入；校验器 `B1-PM`/`B1-ARCH`/`B2-DIAG` 缺失即 FAIL。
+
+## IRON-23 注释含架构意图铁律
+- 在 IRON-12 之上，注释必须回答"为什么 / 在架构中的位置 / 契约 / 不变量"至少其一；只翻译代码字面动作的注释判 `IRON-3` 违规。
+- 四层必写：文件头（职责 + 依赖方向 + 对外契约）、类型（角色 + 不变量 + 线程模型）、方法（做什么 / 参数语义 / 返回差异 / 异常副作用 / 幂等与性能）、复杂分支（why，分支体 ≥15 行或含重试降级补偿并发控制时强制）。
+- 类注释"职责"与 `ARCH_CONTRACT.md` 模块边界必须一致；文件头"依赖方向"与组件图箭头一致，不一致判文档漂移。
+- 改代码必须同轮改注释，禁止留过期注释。
+- 违反后果：CR 直接打回，计入缺陷；细则见 `comment-architecture.md`。
+
+## IRON-24 跨智能体与跨会话记忆同步铁律
+- 多端（workbuddy / codex / cursor / qwen）接手同一项目前，**必须**执行同步五步：读 `SYNC_BUS.Seq` → 读本端 `agents/<id>.state` 的 `Seen_Seq` → 比较 → 检查 `Pending_Writers` → 检查 `Hold_Lock`。
+- `BUS_SEQ > MY_SEQ` 必须按 `SYNC_FULL`（首次或落后 >50 条）或 `SYNC_PARTIAL`（落后 ≤50 条，只读本项目 shard 增量）同步后才可执行；`BUS_SEQ < MY_SEQ` 立即停并登记 `Blocking_Issues`。
+- 他人正在写（`Pending_Writers` 非空）或持锁未超时，必须输出 `[WAIT_SYNC]`/`[LOCKED]` 并挂起，禁止用旧记忆写入。
+- 每轮收尾必须：追加 shard 一行（含 `evidence`）→ 递增 `SYNC_BUS.Seq` → 更新本端 `Seen_Seq`/`Heartbeat_At` → 写会话交接摘要。
+- shard 只追加，禁改删历史行；状态真相以物理重读 `CONTEXT_BUS.md` 为准，冲突以 BUS 优先并记 `supersedes`。
+- 违反后果：本轮写入作废并回滚重做；细则见 `cross-agent-memory.md`。
+
+## IRON-25 MCP 与工具链接入治理铁律
+- 接入前必须向开发者确认四要素：用途、数据范围、权限级别、凭据来源；缺一不得接入，禁止"先装上试试"。
+- 凭据零落库：只允许环境变量或系统密钥库，禁写仓库/产物/`*.md`/配置明文/日志/对话；命中即轮换并记 `IRON-8` 违规。
+- 默认 `READ` 权限；写操作逐条登记必要性；禁止管理员权限、禁止全库全表全租户通配范围、禁止白名单外调用。
+- 必须产出 `<Artifact_Dir>/MCP_REGISTRY.md`（七列 + 退役记录）与写操作审计留痕；必须可退役、可降级，写操作禁止自动重试。
+- 违反后果：交付 FAIL，禁止上生产；校验器 `B9-MCP` 检查七列与凭据指纹。
+
+## IRON-26 故障先止损后根因铁律
+- 故障处理的第一目标是恢复服务。判定 `SEV-1`/`SEV-2` 后，**必须**先按优先级止血：回滚 > 关开关降级 > 限流熔断 > 扩容切流 > 数据修复 > 重启；未止血前只允许取证式观察，禁止开深度根因实验。
+- 每个止血动作必须记录四要素：执行时间、执行人、具体改动、回退方式与回退耗时；无记录判违规。
+- **证据保全**：重启、发布、扩容、重建实例前必须抓三件套（日志尾部与首错上下文、线程栈或堆快照、关键指标快照）；禁删日志、禁改日志级别、禁关告警。
+- 数据修复必须先备份、先只读核对影响行数、脚本可回滚；修数后必须复核一致性。
+- 止损不等于结案：恢复后仍须完成根因定位；以"重启后好了""观察未再复现"结案判 `IRON-11` 违规。
+- 违反后果：本轮排障结论作废，按事故处理并计入复盘。
+
+## IRON-27 存量先行测绘与防缺陷闭环铁律
+- `Mode=INCREMENTAL` 且属首次接手、或需求涉及 ≥3 个文件、或触及对外契约/数据结构/核心链路/跨模块时，**必须**先由 `role-recon` 产出 `PROJECT_MAP.md` + `PITFALL_REGISTER.md` + `IMPACT_MATRIX.md`，未产出禁止修改任何源码。
+- 每个变更点必须绑定影响面条目与回归锚点；影响面按五层（代码/数据/契约/配置/运行时）逐层给出检索证据，缺层视为漏检。
+- 改前基线三件套（行为快照 / 数据快照 / 指标基线）缺一，禁止进入编码。
+- 发现暗礁必须登记并按 `BLOCK|ISOLATE|DEFER|FIX_NOW` 四选一处置；已被本次改动踩中的 `BLOCK` 项未修禁止交付。
+- 禁止删除或重写未理解其存在原因的代码（Chesterton's Fence）；删改前必须 `git log -S` 溯源。
+- 最小差异：重构与功能改动分开进行，禁止夹杂格式化、重命名、依赖升级。
+- 实现必须与项目既有命名/分层/错误码/返回体/依赖版本一致；有项目约定时违反约定即缺陷，不适用"更规范"辩解。
+- 违反后果：交付 FAIL，禁止进 `IN_CR`；校验器 `B1-RECON` / `B2-CODE` 拦截。
+
+## IRON-28 双语文档同步铁律
+- 对外交付文档一律成对：`X.md`（英文，权威执行版）＋ `X.zh-CN.md`（中文，人类审阅版），命名变体一律不认。
+- 每对文件头部必须有同步锚 `<!-- SYNC: <slug> | rev: <整数> | src: en | updated: YYYY-MM-DD -->`，两侧 `rev` 必须相等。
+- 结构等价而非逐句直译：标题层级序列一致、代码块数量相等且命令逐字相同、表格列数一致、数字与 `IRON-`/`R` 编号零漂移。
+- 冲突以英文为准；中文出现更优表述时先改英文再回译，禁止两侧各自演进。
+- **不译**：代码、命令、路径、变量名、错误码、协议名、API 名、文件与目录名、编号。**禁**：中文侧新增英文侧没有的承诺、指标、路线图。
+- 强制范围：`README.md` / `INSTALL.md` / `CORE_ROUTER.md` / 各 `SKILL.md` 对外描述段 / 对外交付物与发布文案。知识库内部分片单语即可（避免全仓翻倍与僵尸镜像），存量按「触达即补」。
+- 违反后果：文档类交付 FAIL；校验器 `B9-BILINGUAL` 拦截（`rev` 不等 / 标题数不等 / 代码块不一致 / 配对缺失）。
+
+## IRON-29 开源宣传真实性与禁发布铁律
+- 一切卖点、数字、能力声明必须能指向真实文件路径；指不出即删除，禁改为模糊表述。
+- 禁词表（颠覆性/史诗级/赋能/重塑/宇宙最强/revolutionary/seamless/supercharge 等）出现即重写整段。
+- **绝对禁止**任何远程写操作：`git push`、`gh release`、发帖 API、`curl` 到社区站点。发布只能由人类维护者手动执行。
+- 禁虚假功能、未验证数字、未发布版本、未立项的路线图承诺；对比只比做法不贬损同类；单帖一次链接；禁多账号/刷票。
+- 每条对外结论标注证据来源；未经实测的性能数字不得以确定值出现（须标"经验值/E4"）。
+- 违反后果：文案作废，本轮增长任务 FAIL；校验器 `B9-GROWTH` / `B9-SHOWCASE` 拦截。
+
+## IRON-30 编码零乱码铁律
+- 写任何文本文件一律 **UTF-8 无 BOM、LF 换行、末尾有换行**；唯一例外 `.ps1` 必须带 UTF-8 BOM，换行 LF/CRLF 均可但同一文件内不得混用。
+- **禁字节截断读写中文**：禁止 `cut -c`、按 byte 切片后再 decode、按字节截断日志；必须先 decode 再按字符截断。
+- 写入或修改后必须通过五项校验（非法 UTF-8 / U+FFFD 与 NUL / md-sh 的 CR 计数为 0 / `.ps1` 有 BOM 且换行不混用 / 末尾换行），通过前禁判完成、禁提交、禁同步 SSOT。
+- 发现历史遗留的换行混用或编码损坏，须**同批修复**并全量复扫，禁"只修本次新增"。
+- 看到乱码先判**文件坏还是显示坏**：`iconv` 通过即为显示层问题（读法错误），不得据此重写文件。
+- 违反后果：交付 FAIL，禁止进 `IN_CR`；校验器 `B9-ENCODING` 拦截。
+
+## IRON-31 跨系统输出零乱码铁律
+- 脚本与命令的输出编码**必须显式声明**，禁依赖系统默认：`sh` 设 `LC_ALL=C.UTF-8`，PowerShell 设 `[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)`，Python 设 `PYTHONIOENCODING=utf-8`，Node 用显式 `utf8` Buffer。
+- **重定向写文本必须是无 BOM 的 UTF-8**：PowerShell 5.1 禁裸 `>`（默认 UTF-16LE）与 `Out-File -Encoding utf8`（写 BOM），改用 `[IO.File]::WriteAllText` 配 `UTF8Encoding($false)`。
+- **禁二进制混入文本流**：图片、压缩包、UTF-16 输出不得与文本共用 stdout；混入非法字节会让多数终端整段回退解码，把正确内容一起显示成乱码。
+- 管道与跨进程调用两端编码必须一致；Git Bash 调 Windows 原生 exe、Python 调 PowerShell 时显式转码。
+- 对外展示（报告、日志、网页、CLI）统一 UTF-8，不随系统默认漂移；兼容老终端时显式转码而非改内容。
+- 违反后果：交付 FAIL；跨平台脚本未显式声明编码判 `[文件:行号->违规项]`；由 `B9-ENCODING` 的编码声明检查拦截。
+
+## IRON-32 页面规格先行铁律
+- **无页面规格禁写前端代码**：`UI_SPEC.md` 必须含页面清单（`PAGE-ID` + 主任务一句话 + 角色 + 权限点）、七要素契约、ASCII 线框；三者缺一禁进编码。
+- **一页一职**：一个路由只承载一个主任务；主区块 ≤ 3、主列表或主表单 ≤ 1、首屏主操作 ≤ 5；禁把列表、详情、统计、表单堆在同一屏。
+- **两条路径不混**：0-1 走正向（页面清单→线框→契约）；存量有 Web 端必须走逆向（路由导出→取证→组件清点→交互现状→token 提取→差异清单），且首段附现网证据。
+- **三向可追溯**：每个 `PAGE-ID` 至少映射 1 个接口，每个对外接口映射回页面，每个前端任务引用 `PAGE-ID`；断链即打回。
+- 违反后果：`B1-UI` 判 FAIL，禁止进 `B1-ARCH`；已写代码一律视为返工，禁以"代码已写好"倒推规格。
+
+## IRON-33 租户隔离铁律
+- **租户上下文只取可信源**：只从令牌或服务端代管凭据解析；禁从 `Header`/`Query`/`Body` 读 `tenantId` 作为过滤依据。
+- **查询必带租户条件**：每条租户数据读写必须带 `tenant_id`；由数据访问层统一注入，业务代码手写属兜底且须 CR 抽查。
+- **跨租户零容忍**：改 id、伪造头、批量混合 id、导出注入、缓存/文件/搜索串读，全部按严重缺陷处理。
+- **异步不丢上下文**：MQ、定时任务、线程池必须显式传递并在出口清理；无上下文即拒跑，禁默认落到"第一个租户"。
+- 违反后果：架构预验收 `REJECT`，已上线按数据泄露事件走 `postmortem.md`；`B1-ARCH` 对含多租户声明的项目强制校验 `tenant_id` 与隔离方案。
+
+## IRON-34 技能可执行表达铁律
+- **人可判断、机可执行**：每条强制条款必须带数字或封闭枚举，禁"适当/尽量/合理/必要时/优雅/健壮"等不可判定副词。
+- **结构固定**：来源与适用 → 决策表（≤ 12 行） → 强制条款 → 模板/线框 → 验收清单 → 铁律引用；禁散文式铺陈与类比解释。
+- **体积受控**：入口 < 32KB、`INDEX.md` < 8KB、`IRON-CARD.md` < 10KB、单分片 < 8KB；超限按"删重复→合并→抽模板→拆片"处置，禁删禁止条款瘦身。
+- **改片必联动**：标题编号与 `IRON-n`/`R-n` 锚点只增不改；增删分片后必须重建索引并同步 `SOURCES.md`。
+- 违反后果：文档评审打回；索引过期导致检索错位按 `R24` 判 FAIL；未登记来源的分片视为无依据，禁进知识库。
+
+## IRON-35 设计基线唯一铁律
+- **基线三件套**：UI 测试必须锁 Figma `file key` + `version`（或 branch key）+ 每 `PAGE-ID` 的 `node-id`，并有导出 PNG 与「Figma Variable ↔ 前端 CSS 变量」同名同值 token 表；缺一即 `BLOCKED_NO_BASELINE`，禁判视觉 PASS。
+- **禁基线漂移**：禁写「最新稿 / latest」、禁以被测页面现状截图为新基线；设计变更须出变更单（旧/新 version、受影响 PAGE-ID、原因）后重导并重跑受影响页。
+- **凭据零落库**：Figma 令牌只允许环境变量或系统密钥库，只登记变量名；接入走 REST / Dev Mode MCP / 离线导出三路径，降级判定标准一致（IRON-25）。
+- **违反后果**：`UI_TEST_REPORT.md` 结论作废，`check_ui_baseline.sh/.ps1` 判 FAIL；以现状为基线的通过结论按数据不可信走 `QA_REJECTED`。细则见 `testing/uitest-figma-baseline.md`。
+
+## IRON-36 项目记忆禁锢铁律
+- **记忆是唯一加载入口**：针对项目维护一套分域记忆（运行态 `~/.ai-omni-brain/memory/projects/<hash8>/`），新会话先读 `PROJECT_MEMORY.md`（≤ 8KB）再按 `pm_query.sh` 命中加载 ≤ 3 域片、≤ 24KB；禁把知识库全量或项目全量源码塞进上下文（防上下文溢出）。
+- **改东西必同步记忆**：写任何受管文件后走四步闭环——追加 `CHANGELOG.md` 六字段行 → 追加 `domains/<域>.md` 锚点 → 重建 `INDEX.tsv` → 更新 `META.tsv`（Seq 取 `SYNC_BUS.Seq`）；缺一即 `MEMORY_DRIFT`，本轮写入作废并回滚。
+- **分域隔离**：域名封闭 6 个（`core/product/qa/ui-design/ui-test/ops`）；产品包只 `core,product,ui-design`，测试包只 `core,qa,ui-test`，**测试与产品各自单独处理**，禁跨域读写；Seq 复用 IRON-24 唯一序号源，禁立第二套。
+- **可追溯与凭据**：CHANGELOG 与域片锚点追加式、禁改历史行（IRON-10）；禁写令牌/隐私正文，只写结论与证据路径（IRON-25）；运行态记忆不进业务项目根（IRON-17）。
+- 违反后果：`pm_sync.sh --check` 判 `MEMORY_DRIFT` 或 `MEMORY_BUDGET_FAIL`，`B9-MEMORY` 判 FAIL；带漂移改文件按 IRON-24 违规处理。细则见 `common/project-memory.md`。
+
 ---
 
 # 第二层：规则 R（定量标准与执行规范，必须逐条达标）
@@ -218,6 +338,119 @@
 - 冲突裁决证据优先级：契约与 PRD 可判定断言 > 用户当次指令 > 两次一致复现证据 > 行业惯例；结论三选一并落盘 `REFEREE.md`，同步 `Notify:` 三方。
 - 引用角色：role-qa、role-pm、架构角色、00-tech-lead。细则见 `common/self-verify-and-accept.md`。
 
+## R15 文档架构说明与逻辑图规范（arc42 + C4 + Mermaid）
+- 交付 md 必须含可渲染图；图型按语义选（流程/状态/时序/ER/组件/因果），禁止装饰图与外链图。
+- 架构说明六段：背景与目标、约束与不变量、方案与模块边界、数据流与调用链、权衡与被放弃方案、风险与演进；缺"被放弃方案"判不合格。
+- 图与文同名同义，改文同轮改图；单图节点 ≤15，节点文本 ≤20 字，用业务语言命名。
+- 引用角色：role-pm、role-ui、架构角色、00-tech-lead、role-debug、role-qa。细则见 `common/doc-architecture.md`。
+
+## R16 注释四层架构意图规范（p3c + google + uber-go）
+- 四层：文件头 / 类型 / 方法（五段）/ 复杂分支（why）。
+- 公共 API 100% 五段注释，内部方法 ≥60%；禁 HTML、禁行号引用、禁 TODO/FIXME/XXX 交付、单条 ≤3 行。
+- 类注释职责与 ARCH_CONTRACT 模块边界一致；依赖方向与组件图一致。
+- 引用角色：lang-*（含 comment 技能）、db、mw、所有写代码角色。细则见 `common/comment-architecture.md`。
+
+## R17 跨智能体记忆同步规范（SRE 交接 + 事件溯源）
+- 唯一序号源 `SYNC_BUS.md`；分片按 `hash8` 隔离；每端 `agents/<id>.state` 记录 `Seen_Seq`/`Heartbeat_At`/`Hold_Lock`。
+- 同步三策略：`SYNC_FULL` / `SYNC_PARTIAL`（只读本项目 shard 的 seq 增量）/ `SYNC_SKIP`。
+- shard 六字段追加式：`seq / agent / task / fact / evidence / supersedes`；状态真相以 `CONTEXT_BUS.md` 为准。
+- 引用角色：全部角色（跨端执行时）。细则见 `common/cross-agent-memory.md`。
+
+## R18 MCP 治理规范（MCP 规范 + PoLP + OWASP LLM）
+- 登记表七列：`Name / Purpose / Transport / Tools_Allowed / Permission / Credential_Source / Owner`。
+- 接入五步：四要素确认、权限定级、凭据外置、只读冒烟、断开降级演练。
+- 审计六条定量：超时 ≤30s、重试 ≤2 次（写操作禁重试）、返回 >1MB 必须分页或裁剪、禁通配范围、只读不得申请写 scope、凭据只写变量名。
+- 引用角色：ops-mcp-governance、ops-deploy-audit、00-tech-lead、全部需要调工具的开发角色。细则见 `common/mcp-governance.md`。
+
+## R19 故障分级与复盘闭环规范（SRE + ITIL + 无责复盘）
+- 定级 `SEV-1~4` 只看影响（可用性/数据正确性/资损/越权），不看原因严重程度与修复难度；首响与止损时限：SEV-1 5min/30min、SEV-2 10min/2h、SEV-3 30min/1 工作日。
+- 首报五问必须 10 分钟内答出：影响谁、何时开始、变了什么、能否回滚、当前止血手段；此后每 30 分钟一次进展更新。
+- `BUG_REPORT.md` 九节固定：现象与定级 / 止损与恢复 / 最小复现 / 证据链与时间线（标第一异常点）/ 根因链（图+分类+假设矩阵+证据等级）/ 影响面 / 修复方案 / 回归范围 / 结论与遗留风险。
+- `SEV-1/2` 或根因未明**必须**复盘：`POSTMORTEM.md` 六节 + 时间线八段（发现/首报/定级/止损/定位/修复/验证/关单）。
+- Action Item 五要素齐全（动作/负责人/截止/验收标准/复验方式），三层归口（缩短发现/缩短恢复/防再发或缩小影响）；禁"加强监控""提高意识"类空项。
+- 记录并季度对比 `MTTD` / `MTTR` / 复发率；同因复发 ≥3 次升级为架构问题转 `ANALYSIS`。
+- 引用角色：role-debug、00-tech-lead、ops-ssh-log、ops-deploy-audit、role-qa。细则见 `common/incident-triage.md`、`common/postmortem.md`。
+
+## R20 存量认知与防缺陷闭环规范（Feathers + Fowler + arc42）
+- 五轮测绘齐全：骨架 / 入口（HTTP、CLI、定时、MQ、事件、回调六类）/ 数据 / 契约 / 暗礁；前轮未完成不进下一轮。
+- 认知完成判据四问必答：改这里经过哪些文件表入口 / 这段为何存在谁在调 / 同类怎么实现 / 5 分钟怎么回滚。
+- 暗礁 12 类登记率 100%（隐式约定、兼容分支、硬编码、金额精度、时区、并发锁、缓存一致性、重复实现、校验绕过、性能暗礁、事务边界、测试盲区），每条含 `[文件:行号]` 证据与触发条件。
+- 影响矩阵五层逐行、无影响写"无"并附检索证据；结论仅 `放行|需保护|阻断`，`需保护` 必给手段，`阻断` 必有前置任务。
+- 风险定级决定策略：高风险（跨模块/跨团队、对外契约、不可逆数据、核心链路）必开关 + 灰度 + 回滚演练 + 双人评审。
+- 基线三件套 + 特征测试（先锁定现状再改）+ 最小差异 + 零缺陷九条自检。
+- 引用角色：role-recon、role-guard-inc、00-tech-lead、role-qa、全部写代码角色。细则见 `common/project-recon.md`、`common/impact-analysis.md`、`common/regression-anchor.md`。
+
+## R21 双语文档与门面规范（BCP 47 + Diátaxis + GitHub 社区惯例）
+- 命名固定：权威 `X.md`（英文）+ 镜像 `X.zh-CN.md`（中文），禁 `.zh.md`/`.cn.md`/`_zh.md` 变体；`README` 例外同惯例。
+- 同步锚必填：`<!-- SYNC: <slug> | rev: <整数> | src: en | updated: YYYY-MM-DD -->`，两侧 `rev` 必须相等，每次实质修改 +1。
+- 结构等价五项：标题层级序列数量一致 / 代码块数量相等且 sh·bash·powershell 逐字相同 / 表格列数一致 / 相对链接均指向真实文件 / `IRON-`·`R` 编号与关键数字零漂移。
+- 翻译边界：代码、命令、路径、变量名、错误码、协议名、API 名、文件目录名、编号一律不译；中文侧禁新增英文侧没有的承诺、指标、路线图。
+- 门面九项：一句话（≤25 词）/ 4~6 枚真实徽章 / 量化价值句 / 痛点对照表 / 架构图（节点 ≤15，禁 `classDef` 上色）/ 3 行可跑命令 / 带注释目录树 / 边界与不支持 / 许可。
+- About <160 字符；Topics 8~12 个全小写短横线、四层漏斗筛选（生态大词/功能长尾/架构痛点/技术栈），禁自造词；目录树路径须 100% 可达。
+- 强制范围：`README.md`、`INSTALL.md`、`CORE_ROUTER.md`、各 `SKILL.md` 对外描述段、对外交付物；存量「触达即补」，不做一次性全量翻译（防僵尸镜像）。
+- 引用角色：ops-github-showcase、ops-github-growth、role-pm、00-tech-lead、role-arch-0to1、role-qa。细则见 `common/bilingual-docs.md`、`common/github-showcase.md`。
+
+## R22 开源增长与发帖规范（真实优先 + 平台适配）
+- 四段漏斗固定：钩子（前 3 行真实痛点，禁"随着 AI 的发展"）→ 对比表（Before/After 逐行可核对）→ 机制 3~4 bullet（讲取舍，不贴 >10 行代码）→ CTA（链接 + 一行安装命令 + 具体 PR 邀请，禁"求 star"）。
+- 标题三选：每篇 3 个不同切入的备选，每个含**一个数字 + 一个具体场景**；海外公式 `[收益]+[痛苦]+[机制](Open Source)`，国内公式 `受够了[痛点]，我用[解法]做了个开源工具，实测[效果]`；HN 标题 ≤80 字符，禁全大写与感叹号。
+- 平台适配，禁原样跨发：Codex ≤150 词 / Reddit 300~600 词（自推广比例合规，链接置尾）/ HN 极简可质疑 / V2EX 400~800 字平实 / 掘金 800~1500 字有教学价值。
+- 图位 ≥1 处且名称具体（禁"配图"）；真实性核对表三列（卖点 | 证据路径 | 核验结论）非空；禁词零命中。
+- 禁远程写：`git push`、`gh release`、发帖 API、`curl` 到社区站点一律禁止，发布只能人工执行。
+- 发布后闭环：记录日期/平台/标题版本/首日数据，48h 回填 `GROWTH_NOTES.md`；同公式连续两次低于中位数即换角度。
+- 引用角色：ops-github-growth、ops-github-showcase、00-tech-lead。细则见 `common/growth-posting.md`。
+
+## R23 编码卫生与零乱码定量规范（Unicode + 平台差异）
+- 统一编码：全部文本文件 **UTF-8 无 BOM**；`.ps1` 必须 UTF-8 BOM（PowerShell 5.1 无 BOM 时中文按 ANSI 解析会语法失败），其余带 BOM 即 FAIL。
+- 统一换行：`.md`/`.sh`/`.json` 纯 LF（CR 计数必须为 0）；`.ps1` 可 LF 或 CRLF，但不得混排；所有文件末尾必须有换行。
+- 禁止字节截断：不得以 `cut -c`、byte slice、`substr` 按字节处理中文；截断一律先 decode 后按字符，日志截断须标注 `…(truncated N chars)`。
+- 全量验证：一次交付内对**全部**文本文件扫描（非抽样），四类必须为 0——非法 UTF-8、U+FFFD、NUL；另有 2 项必须成立——md/sh 无 CR、`.ps1` 有 BOM。
+- 表格一致：同一表内列数恒定（转义 `\|` 不计入分隔符）；代码围栏成对（``` 出现次数为偶数）。
+- 遗留同批修复：发现既有文件换行混用或编码损坏，本轮一并修复并复扫，禁只修新增文件后宣称"已清洁"。
+- 显示 vs 文件：`iconv -f UTF-8 -t UTF-8` 通过即判定为显示层读法错误，禁止据此重写文件内容。
+- 引用角色：全部写文件角色 + 00-tech-lead（CR 抽查）+ ops-github-showcase（对外文档）。细则见 `common/encoding-hygiene.md`，机器判定 `B9-ENCODING`。
+
+## R24 知识库检索索引（B+Tree 两级有序键 + 行区间定位）
+- 索引由 `scripts/kb_index_build.sh` 生成，产物落 `references/knowledge-base/index/`：`lexicon.tsv`（有序键→postings，叶层）、`pager.tsv`（页首键→行偏移，非叶路由层）、`blocks.tsv`（doc→章节起止行）。
+- 查询走 `scripts/kb_query.sh "<关键词>"`，输出 `doc:起行-止行 分数 标题`；模型**只读命中区间**，禁读整片、禁遍历目录。
+- 键必须物理有序，非叶节点只存路由键与偏移（B+Tree 内节点不存数据）；页大小固定，重建时整表重排，禁局部补写。
+- 索引与分片必须同批重建：增删分片后未重建即视为过期，`selftest_index.sh` 拦截；查询前发现过期须先重建。
+- 命中为空登记 `Blocking_Issues`，禁退化为全目录遍历或凭记忆作答；索引损坏时重建而非绕过。
+- 引用角色：全部查询知识库的角色。细则见 `common/kb-index.md`。
+
+## R25 页面规格与密度定量规范（Ant Design Pro 约定 + 单一职责）
+- `UI_SPEC.md` 必含：页面清单表（`PAGE-ID`/路由/主任务一句话/角色/权限点/接口）、逐页七要素、ASCII 线框（区块 `[B1]…[Bn]` 与契约表对应）。
+- 密度上限：主区块 ≤ 3、主列表或主表单各 ≤ 1、首屏主操作 ≤ 5、默认筛选条件 ≤ 4（> 6 必折叠）、单页请求 ≤ 8。
+- 拆分阈值：单文件 > 200 行、单组件数据源 > 3、单函数 > 50 行、模板重复 ≥ 2 次，命中即拆。
+- 每页必须写主任务一句话：「本页让〈角色〉完成〈动作〉」；写不出即页面未定义，退回 `role-pm`。
+- 引用角色：role-pm、role-ui、role-arch-0to1、role-admin-system-0to1、role-admin-multi-tenant、00-tech-lead、lang-ts-core、lang-ts-comment、role-guard-inc、role-qa。细则见 `common/ui-spec-first.md`。
+
+## R26 性能预算定量规范（Web Vitals + 国内中后台基线）
+- 预算先写进 `ARCH_CONTRACT.md`：读接口 p95 ≤ 300ms、写接口 p95 ≤ 500ms、p99 ≤ 3×p95、LCP ≤ 2.5s、INP ≤ 200ms、CLS ≤ 0.1、首屏 JS（gzip）≤ 200KB、单页请求 ≤ 8、单页列表 ≤ 100 行、单 SQL ≤ 50ms、同步导出 ≤ 3s。
+- 每项必须附证据三选一：压测报告（含并发/样本量/p95）、上线 24h 监控、可复跑基准脚本；禁"已优化/性能良好"与只给平均值。
+- 超预算必须分段定位（浏览器/网络/应用/数据库/缓存/下游）后处置；禁未测量即加缓存。
+- 上限边界：禁为降延迟去掉鉴权、租户过滤、脱敏、幂等；缓存必须有失效策略，异步必须可观测。
+- 引用角色：role-arch-0to1、role-guard-inc、role-qa、lang-java-core、lang-ts-core、lang-go-core、lang-python-core、db-mysql-redis、mw-es-mq、role-admin-multi-tenant、00-tech-lead。细则见 `common/performance-budget.md`。
+
+## R27 技能读取性能定量规范（渐进披露 + 锚点稳定）
+- 三层加载：`INDEX.md`/`ROUTER.md`（去哪找）→ 分片（怎么做）→ `knowledge-convergence.md`（违反后果）；命中即停，禁越级批量加载。
+- 首屏 60 行内必须出现触发条件/不触发条件/产物路径；决策表 ≤ 12 行且位于前 40 行。
+- 单节 ≤ 40 行；标题编号与规范编号稳定，废弃只标 `(弃用)` 不改号；改片后必须重建索引。
+- 体积：入口 < 32KB、`INDEX.md` < 8KB、`IRON-CARD.md` < 10KB、单分片 < 8KB。
+- 引用角色：00-tech-lead、role-pm、role-ui、role-arch-0to1、role-github-showcase、role-github-growth。细则见 `common/skill-authoring.md`。
+
+## R28 视觉回归阈值规范（Figma 基线 → 可判定数字）
+- **十项阈值**：全页像素差异 ≤ 0.10%、单区块 ≤ 0.30%、位置偏移 ≤ 1px（@1x）、尺寸偏差 ≤ 1px、栅格累计偏差 ≤ 2px、ΔE2000 ≤ 2.0（品牌色 ≤ 1.0）、字体四值（family/size/weight/line-height）精确匹配、圆角/边框/阴影精确匹配、间距 token 精确匹配（取整 ≤ 1px）、抗锯齿与字体渲染差异不计入。
+- **可比环境**：PNG 无损、@1x 主比 @2x 核查、375/768/1440/1920 断点（至少 1440）、关动画、固定字体/时区/语言/数据；禁倍率或视口混用比对。
+- **遮罩与面积**：动态区（时间/随机/图表/用户/运营位）逐行登记遮罩；遮罩面积 ≥ 20% 时该页只能判 `UI_TEST_PARTIAL`，禁判 PASS。
+- **证据与结论**：每项写实测值 + 差异区块编号；结论五值 `UI_TEST_PASS`/`UI_TEST_FAIL`/`UI_TEST_PARTIAL`/`BLOCKED_NO_BASELINE`/`UNSTABLE`；二次复跑不一致标 `UNSTABLE` 禁打回（IRON-20）。
+- 引用角色：00-tech-lead、role-ui、role-qa、lang-ts-core、role-admin-multi-tenant。细则见 `testing/uitest-visual-regression.md`、`testing/uitest-acceptance-matrix.md`。
+
+## R29 项目记忆加载预算与同步规范（防上下文溢出）
+- **十项预算**：入口 ≤ 8KB、单次 ≤ 3 域片、单片 ≤ 8KB、注入总量 ≤ 24KB、`pm_query.sh` 只返回 `路径:起行-止行`、Seq 三处一致（CHANGELOG/INDEX/META）、域片锚点只增不改、CHANGELOG 追加式且行数单调不减、禁凭据正文、包 `DOMAINS.txt` 与 `memory/domains/` 集合一致。
+- **同步与查询**：`sh scripts/pm_sync.sh --init <MEM_DIR> <hash8>` / `... <MEM_DIR> <域> <file> <fact> <evidence>` / `--check`；PowerShell 等价 `pm_sync.ps1 -Init` / `-Check`；查询 `pm_query.sh <MEM_DIR> "关键词" -n 3`；包域隔离 `check_memory.sh <包根>`。
+- **验收**：`scripts/selftest_memory.sh` 18 例全通过；双引擎生成的 `INDEX.tsv` 字节一致；`check_memory.sh` 返回 `DOMAIN_OK`；`B9-MEMORY` 五类齐全与 Seq 一致性零 FAIL。
+- 引用角色：00-tech-lead、00-profiler、role-pm、role-ui、role-qa、role-recon、role-admin-multi-tenant。细则见 `common/project-memory.md`、`testing/qa-requirement-trace.md`（QA-18）。
+
 ---
 
 # 第三层：索引矩阵（谁必须遵守哪条）
@@ -259,6 +492,42 @@
 | R13 自验证据 | | ● | | | ● | ● | ● | ● | | ● | | ● | ● | ● | ● | | |
 | R14 覆盖率与裁决 | | ● | ● | | ● | ● | ● | | | | | | | | | | |
 
+> 上表覆盖 IRON-1~20 / R1~R14（17 角色）。追加 16 铁律（IRON-21~36）+ 15 规则（R15~R29）后角色扩至 24（新增 `role-debug`、`role-recon`、`role-github-showcase`、`role-github-growth`、`role-admin-system-0to1`、`role-admin-multi-tenant`、`ops-mcp-governance`），矩阵如下（合计 24 角色 × 65 条）：
+
+| 规范 | profiler | recon | tech-lead | pm | ui | arch | guard | qa | debug | mcp | showcase | growth | admin | admin-mt | java | javac | ts | tsc | go | py | db | mw | ssh | deploy |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| IRON-21 触发域 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| IRON-22 文档逻辑图 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| IRON-23 注释架构意图 |  |  | ● |  |  |  |  |  |  |  |  |  | ● |  | ● | ● | ● | ● | ● | ● | ● | ● |  |  |
+| IRON-24 记忆同步 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| IRON-25 MCP 治理 |  |  | ● |  |  | ● |  |  | ● | ● |  |  | ● |  |  |  |  |  |  |  |  |  | ● | ● |
+| IRON-26 先止损后根因 |  |  | ● |  |  | ● | ● | ● | ● |  |  |  | ● |  | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| IRON-27 存量测绘防缺陷 |  | ● | ● |  |  | ● | ● | ● |  |  |  |  | ● |  | ● | ● | ● | ● | ● | ● | ● | ● |  | ● |
+| IRON-28 双语同步 |  |  | ● | ● |  | ● |  | ● |  |  | ● | ● | ● |  |  |  |  |  |  |  |  |  |  |  |
+| IRON-29 宣传真实性 |  |  | ● |  |  |  |  |  |  |  | ● | ● |  |  |  |  |  |  |  |  |  |  |  |  |
+| IRON-30 编码零乱码 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● |  | ● |
+| R15 文档规范 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  |  |  |  |  |  |  |  |  |  | ● |
+| R16 注释四层 |  |  | ● |  |  |  |  |  |  |  |  |  | ● |  | ● | ● | ● | ● | ● | ● | ● | ● |  |  |
+| R17 记忆同步 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| R18 MCP 定量 |  |  | ● |  |  |  |  |  | ● | ● |  |  |  |  |  |  |  |  |  |  |  |  | ● | ● |
+| R19 分级与复盘 |  |  | ● |  |  |  |  | ● | ● |  |  |  |  |  |  |  |  |  |  |  |  |  | ● | ● |
+| R20 存量认知 |  | ● | ● |  |  |  | ● | ● |  |  |  |  |  |  | ● | ● | ● | ● | ● | ● | ● | ● |  |  |
+| R21 双语定量 |  |  | ● | ● |  |  |  |  |  |  | ● | ● | ● |  |  |  |  |  |  |  |  |  |  |  |
+| R22 发帖定量 |  |  |  |  |  |  |  |  |  |  | ● | ● |  |  |  |  |  |  |  |  |  |  |  |  |
+| R23 编码卫生 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● |  | ● |
+| IRON-31 跨系统输出 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● |  | ● |
+| R24 知识库检索索引 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |  | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| IRON-32 页面规格先行 |  |  | ● | ● | ● | ● | ● | ● |  |  |  |  | ● | ● |  |  | ● | ● |  |  |  |  |  |  |
+| IRON-33 租户隔离 |  |  | ● |  |  | ● | ● | ● |  |  |  |  | ● | ● | ● |  |  |  |  |  | ● | ● |  |  |
+| IRON-34 技能可表达 |  |  | ● | ● | ● | ● |  |  |  |  | ● | ● | ● | ● |  |  |  |  |  |  |  |  |  |  |
+| R25 页面规格与密度 |  |  | ● | ● | ● | ● | ● | ● |  |  |  |  | ● | ● |  |  | ● | ● |  |  |  |  |  |  |
+| R26 性能预算 |  |  | ● |  | ● | ● | ● | ● |  |  |  |  | ● | ● | ● |  | ● | ● | ● | ● | ● | ● |  |  |
+| R27 技能读取性能 |  |  | ● | ● | ● | ● |  |  |  |  | ● | ● |  |  |  |  |  |  |  |  |  |  |  |  |
+| IRON-35 设计基线唯一 |  |  | ● | ● | ● |  |  | ● |  |  |  |  | ● | ● |  |  | ● | ● |  |  |  |  |  |  |
+| R28 视觉回归阈值 |  |  | ● |  | ● |  |  | ● |  |  |  |  |  | ● |  |  | ● | ● |  |  |  |  |  |  |
+| IRON-36 项目记忆禁锢 | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● | ● |
+| R29 记忆加载预算 | ● | ● | ● | ● | ● | ● |  | ● |  |  | ● | ● |  | ● |  |  | ● | ● |  |  |  |  |  |  |
+
 ---
 
 # 落地位置（可打开）
@@ -266,4 +535,4 @@
 - 总纲主文件：`C:\Users\EDY\.workbuddy\skills\ai-omni-brain-sre\references\knowledge-convergence.md`
 - 分角色细则：`C:\Users\EDY\.workbuddy\skills\ai-omni-brain-sre\references\knowledge-base\`（`ROUTER.md` 为入口）
 - 副本同步：`C:\Users\EDY\.ai-omni-brain\skills\...`、`.codex\skills\...`、`.cursor\skills\...`、`.qwen\skills\...`（均在用户主目录下）
-- 校验器自动检查映射（已实现，双引擎 ps1/sh 一致）：IRON-9 → B1-UI（四态+主色+防连点命中）；IRON-5/IRON-15 → B1-ARCH（增量兼容/回滚，禁删字段授权）；IRON-17 → 产物目录解析 + 项目根污染扫描 + `.gitignore` 条目 + POINTER 存在性；IRON-18 → B2-VERIFY（SELF_VERIFY 六节 + 前后端门禁命令/输出/结论 + VERIFY_PASS）；IRON-19 → B2-ARCH（ARCH_ACCEPT 五节 + ACCEPT + 独立复跑证据）；IRON-16/R14 → B5-QA（五维覆盖关键词 + `覆盖率: 100%` + PRD 全部 AC 编号在报告中被引用）；IRON-20 → B5-REF（冲突标记出现时强制 REFEREE 五节 + 三方同步）；IRON-10/IRON-16 → B3/B6 与 B3 清空轨迹；IRON-3 → B2（HTML标签/废话注释扫描）；IRON-12 → B2（ROUTER/IRON-CARD 由 R2 注释格式约束，B2 检缺注释）；IRON-11 → B2（TODO/FIXME/空pass 占位信号）+ 横切 IRON-11 汇总；IRON-13 → 横切 IRON-13 提交拦截（仅工作流已启动且有本地提交且未登记 Commit_Authorized 时 FAIL）。未实现项不在此列，禁止声称。
+- 校验器自动检查映射（已实现，双引擎 ps1/sh 一致）：IRON-21 → 仅由 `SKILL.md` 触发域与 `trigger-scope.md` 约束（校验器不扫对话，无法自动判定，禁止声称自动检查）；IRON-22 → B1-PM / B1-ARCH / B2-DIAG 检查 mermaid 块或 ASCII 图符号；IRON-23 → B2-CODE 扫描 HTML 标签与 TODO/FIXME/XXX 占位、B3-CR 抽查文件头四要素；IRON-24 → 横切 `SYNC_BUS.md` 存在时比较本端 `Seen_Seq` 与 `Seq`；IRON-25 → B9-MCP 检查 `MCP_REGISTRY.md` 七列 + 凭据指纹扫描；IRON-26/R19 → B2-DIAG 检查 `BUG_REPORT.md` 的 `SEV-` 定级、止损段、第一异常点、假设矩阵与 `POSTMORTEM.md` 存在性（SEV-1/2 时）；IRON-27/R20 → B1-RECON 检查 `PROJECT_MAP.md` 六节+2 图、`PITFALL_REGISTER.md` 七列与处置非空、`IMPACT_MATRIX.md` 五层关键词，`Mode=INCREMENTAL` 时 B2-CODE 追加「缺三产物禁改源码」拦截；IRON-28/R21 → B9-BILINGUAL 检查双语配对与同步锚（`rev` 相等、标题层级数相等、代码块数相等、`zh-CN` 命名规范）、B9-SHOWCASE 检查 README 双侧与目录树可达；IRON-29/R22 → B9-GROWTH 禁词扫描 + 四节齐全 + 每节 3 标题 + Topics 8~12 + 图位具体 + 远程写操作扫描（`git push`/`gh release` 指令出现即 FAIL）；IRON-30/R23 → B9-ENCODING 全仓文本扫描：非法 UTF-8、U+FFFD、NUL、md/sh 含 CR、`.ps1` 缺 BOM、末尾缺换行、代码围栏奇数，任一命中即 FAIL；IRON-36/R29 → B9-MEMORY 检查五类记忆文件齐全、Seq 三处一致、包 `DOMAINS.txt` 与 `domains/` 集合一致、预算达标，`pm_sync.sh --check` 与 `check_memory.sh` 结论一致；IRON-9 → B1-UI（四态+主色+防连点命中）；IRON-5/IRON-15 → B1-ARCH（增量兼容/回滚，禁删字段授权）；IRON-17 → 产物目录解析 + 项目根污染扫描 + `.gitignore` 条目 + POINTER 存在性；IRON-18 → B2-VERIFY（SELF_VERIFY 六节 + 前后端门禁命令/输出/结论 + VERIFY_PASS）；IRON-19 → B2-ACCEPT（ARCH_ACCEPT 五节 + ACCEPT + 独立复跑证据）；IRON-16/R14 → B5-QA（五维覆盖关键词 + `覆盖率: 100%` + PRD 全部 AC 编号在报告中被引用）；IRON-20 → B5-REF（冲突标记出现时强制 REFEREE 五节 + 三方同步）；IRON-10/IRON-16 → B3/B6 与 B3 清空轨迹；IRON-3 → B2（HTML标签/废话注释扫描）；IRON-12 → B2（ROUTER/IRON-CARD 由 R2 注释格式约束，B2 检缺注释）；IRON-11 → B2（TODO/FIXME/空pass 占位信号）+ 横切 IRON-11 汇总；IRON-13 → 横切 IRON-13 提交拦截（仅工作流已启动且有本地提交且未登记 Commit_Authorized 时 FAIL）。未实现项不在此列，禁止声称。

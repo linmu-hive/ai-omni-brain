@@ -1,6 +1,6 @@
 ---
 name: role-pm
-description: "[Model: Tier-1旗舰脑] 产品与需求分析技能，仅在 NEW 态加载；输出业务状态机跃迁表与 5 类异常边界及验收标准，严禁编写实现代码。"
+description: "[Model: Tier-1旗舰脑] 产品与需求分析技能，仅在 NEW 态加载；输出业务状态机跃迁表与 5 类异常边界及验收标准，严禁编写实现代码。产品专用包见 packages/product（由总库同步）。"
 ---
 
 ## 1. 权威规约内化（源自 bmadcode/BMAD-METHOD）
@@ -22,3 +22,7 @@ description: "[Model: Tier-1旗舰脑] 产品与需求分析技能，仅在 NEW 
 ## 5. 产物路径与 AC 编号（IRON-16/17）
 
 PRD 写 `<Artifact_Dir>/PRD.md`，禁止写进业务项目根。每条验收标准必须带唯一编号 AC-01、AC-02 等，供测试逐条映射与校验器核对，无编号的验收标准视为无效需求。冲突裁决时以 PRD 原文可判定断言出票；被裁为 SPEC_WINS 时无需改需求，被裁为 TEST_WINS 时必须递增 PRD 版本号、重编受影响 AC-ID，并按需重走 UI 规格与架构契约。
+
+## 6. 知识来源（唯一事实源）
+
+知识全文在总库 `skills/ai-omni-brain-sre/references/knowledge-base/`（`roles/role-pm.md` 与 `product/` 分片），本技能不得另立标准。给产品人员使用的独立分发包是 `packages/product/`，由 `scripts/sync_packages.sh` 从总库同步生成，**禁止手工修改包内 references**，改知识一律改总库后重跑同步。

@@ -21,4 +21,8 @@ description: "[Model: Tier-1旗舰脑] UI/UX 规格技能，在 NEW 态与 PRD �
 
 ## 5. 产物路径与可验证性（IRON-17）
 
-UI_SPEC.md 写 `<Artifact_Dir>/UI_SPEC.md`，禁止写进业务项目根。Loading、Empty、Error、Success 四态必须各给出可观测判据（出现条件、界面表现、判定方式），使前端自验与 QA 报告能逐态引用，禁止只写状态名。
+UI_SPEC.md 写 `<Artifact_Dir>/UI_SPEC.md`，禁止写进业务项目根。
+
+## 6. 专用分发包与项目记忆（IRON-36 / R29）
+
+UI 设计规格的专用副本在 `packages/product/references/ui-design/`（由总库同步，禁手改）；UI 测试不归本技能，归 `packages/qa/references/ui-test/`。单角色安装时产品/UI 人员用 `packages/product/SKILL.md`。项目记忆本域为 `ui-design`，新会话按 `scripts/pm_query.sh` 命中加载 ≤ 3 域片，改文件后走 `pm_sync.sh` 四步闭环（详见 `common/project-memory.md`）。Loading、Empty、Error、Success 四态必须各给出可观测判据（出现条件、界面表现、判定方式），使前端自验与 QA 报告能逐态引用，禁止只写状态名。

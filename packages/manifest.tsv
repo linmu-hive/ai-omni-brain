@@ -1,0 +1,56 @@
+# 专用分发包同步清单（事实源 = 总库 knowledge-base）
+# 格式（TAB 分隔）：来源分片相对 knowledge-base 的路径 <TAB> 目标包 <TAB> 目标相对包根路径
+# 规则：包内 references/ 全部由本清单同步生成，禁手工修改；新增知识先写总库分片再加本表一行。
+# 每次同步：sh scripts/sync_packages.sh 或 scripts/sync_packages.ps1；漂移检查加 --check / -Check。
+product/discovery-wish.md	product	references/discovery-wish.md
+product/prd-spec.md	product	references/prd-spec.md
+product/acceptance-ac.md	product	references/acceptance-ac.md
+product/domain-admin.md	product	references/domain-admin.md
+product/handoff-pages.md	product	references/handoff-pages.md
+product/ui-visual-system.md	product	references/ui-design/ui-visual-system.md
+product/ui-states-a11y.md	product	references/ui-design/ui-states-a11y.md
+product/ui-reverse-wireframe.md	product	references/ui-design/ui-reverse-wireframe.md
+product/figma-design-handoff.md	product	references/ui-design/figma-design-handoff.md
+roles/role-pm.md	product	references/role-pm.md
+roles/role-ui.md	product	references/role-ui.md
+common/ui-spec-first.md	product	references/ui-design/ui-spec-first.md
+common/frontend-contract.md	product	references/frontend-contract.md
+common/performance-budget.md	product	references/performance-budget.md
+common/test-trust-and-referee.md	product	references/test-trust-and-referee.md
+common/doc-architecture.md	product	references/doc-architecture.md
+testing/test-cases.md	qa	references/test-cases.md
+testing/qa-quality-gate.md	qa	references/qa-quality-gate.md
+testing/qa-defect-referee.md	qa	references/qa-defect-referee.md
+testing/test-api-data.md	qa	references/test-api-data.md
+testing/test-perf-security.md	qa	references/test-perf-security.md
+roles/role-qa.md	qa	references/role-qa.md
+roles/role-ui.md	qa	references/role-ui.md
+common/test-trust-and-referee.md	qa	references/test-trust-and-referee.md
+common/self-verify-and-accept.md	qa	references/self-verify-and-accept.md
+common/performance-budget.md	qa	references/performance-budget.md
+common/ui-spec-first.md	qa	references/ui-spec-first.md
+common/data-security-masking.md	qa	references/data-security-masking.md
+stacks/api-contract-http.md	qa	references/api-contract-http.md
+product/ui-states-a11y.md	qa	references/ui-test/ui-states-a11y.md
+product/ui-visual-system.md	qa	references/ui-test/ui-visual-system.md
+product/figma-design-handoff.md	qa	references/ui-test/figma-design-handoff.md
+testing/uitest-figma-baseline.md	qa	references/ui-test/uitest-figma-baseline.md
+testing/uitest-visual-regression.md	qa	references/ui-test/uitest-visual-regression.md
+testing/uitest-acceptance-matrix.md	qa	references/ui-test/uitest-acceptance-matrix.md
+testing/qa-requirement-trace.md	qa	references/qa-requirement-trace.md
+common/project-memory.md	product	references/project-memory.md
+common/project-memory.md	qa	references/project-memory.md
+templates/memory/PROJECT_MEMORY.tpl.md	product	memory/PROJECT_MEMORY.md
+templates/memory/PROJECT_MEMORY.tpl.md	qa	memory/PROJECT_MEMORY.md
+templates/memory/DOMAINS_product.txt	product	memory/DOMAINS.txt
+templates/memory/DOMAINS_qa.txt	qa	memory/DOMAINS.txt
+templates/memory/domains/core.md	product	memory/domains/core.md
+templates/memory/domains/product.md	product	memory/domains/product.md
+templates/memory/domains/ui-design.md	product	memory/domains/ui-design.md
+templates/memory/domains/core.md	qa	memory/domains/core.md
+templates/memory/domains/qa.md	qa	memory/domains/qa.md
+templates/memory/domains/ui-test.md	qa	memory/domains/ui-test.md
+templates/memory/check_memory.sh	product	scripts/check_memory.sh
+templates/memory/check_memory.sh	qa	scripts/check_memory.sh
+scripts/pm_query.sh	product	scripts/pm_query.sh
+scripts/pm_query.sh	qa	scripts/pm_query.sh

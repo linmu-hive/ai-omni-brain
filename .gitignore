@@ -1,0 +1,8 @@
+# runtime workflow state (IRON-17: artifacts live outside the repo)
+.ai-workflow/
+
+# editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
